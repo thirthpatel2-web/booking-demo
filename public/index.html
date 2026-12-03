@@ -15,7 +15,7 @@ form{display:flex;gap:8px;margin-top:10px}input{font:inherit;flex:1;min-width:0;
 const $=i=>document.getElementById(i);const post=(u,o)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(r=>{if(!r.ok)throw Error();return r.json()});
 function add(c,t,k){const d=document.createElement('div');d.className='m '+k;d.textContent=t;$('l'+c).append(d);$('l'+c).scrollTop=1e6;return d}
 async function say(c,t){add(c,t,'me');try{const r=await post('/say',{chatId:c,text:t});add(c,r.text,r.clash?'bad':r.booked?'good':'');
-if(r.options&&r.options.length){const d=add(c,'',''),b=r.options.map(o=>{const x=document.createElement('button');x.className='alt';x.textContent=o;x.style.margin='3px';x.onclick=()=>{b.forEach(y=>y.disabled=true);say(c,o)};return x});d.append(...b)}return r}catch{add(c,'Something went wrong. Please try again.','bad')}}
+if(r.options&&r.options.length){const d=add(c,'',''),b=r.options.map(o=>{const x=document.createElement('button');x.className='alt';x.textContent=o;x.style.margin='3px';x.onclick=()=>{b.forEach(y=>y.disabled=true);say(c,o)};return x});d.append(...b);$('l'+c).scrollTop=1e6}return r}catch{add(c,'Something went wrong. Please try again.','bad')}}
 async function reset(){await post('/reset',{});$('la').replaceChildren();$('lb').replaceChildren()}
 document.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim();if(t){i.value='';say(f.dataset.c,t)}});
 $('reset').onclick=reset;
