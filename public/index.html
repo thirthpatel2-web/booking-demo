@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Booking demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2ec;color:#1d2420;font:16px/1.5 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:28px 16px}
+h1{margin:0;font-size:28px}p{margin:6px 0 18px;color:#4d5751}.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #1f6b4a;border-radius:8px;background:#1f6b4a;color:#fff;cursor:pointer}button.alt{background:#fff;color:#1f6b4a}button:disabled{opacity:.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+section{background:#fff;border:1px solid #d8d5cb;border-radius:12px;padding:14px;min-width:0}h2{font-size:17px;margin:0 0 8px}
+.log{height:310px;overflow:auto;display:flex;flex-direction:column;gap:8px}.m{padding:8px 12px;border-radius:10px;background:#eceae3;max-width:90%;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:#dcebe2}.m.bad{background:#f8e2d8}.m.good{background:#cfe8d8}
+form{display:flex;gap:8px;margin-top:10px}input{font:inherit;flex:1;min-width:0;min-height:44px;padding:8px 12px;border:1px solid #8b918d;border-radius:8px}
+</style><main><h1>Two customers, one time slot</h1><p>The database blocks the clash. The customer who loses gets other times and keeps going. Sample people only.</p>
+<div class="bar"><button id="race">Both ask for the same time</button><button class="alt" id="reset">Start over</button></div>
+<div class="two"><section><h2>Customer A</h2><div class="log" id="la" aria-live="polite"></div><form data-c="a"><input aria-label="Message from customer A" maxlength="200"><button>Send</button></form></section>
+<section><h2>Customer B</h2><div class="log" id="lb" aria-live="polite"></div><form data-c="b"><input aria-label="Message from customer B" maxlength="200"><button>Send</button></form></section></div></main>
+<script>
+const $=i=>document.getElementById(i);const post=(u,o)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(r=>{if(!r.ok)throw Error();return r.json()});
+function add(c,t,k){const d=document.createElement('div');d.className='m '+k;d.textContent=t;$('l'+c).append(d);$('l'+c).scrollTop=1e6;return d}
+async function say(c,t){add(c,t,'me');try{const r=await post('/say',{chatId:c,text:t});add(c,r.text,r.clash?'bad':r.booked?'good':'');
+if(r.options&&r.options.length){const d=add(c,'',''),b=r.options.map(o=>{const x=document.createElement('button');x.className='alt';x.textContent=o;x.style.margin='3px';x.onclick=()=>{b.forEach(y=>y.disabled=true);say(c,o)};return x});d.append(...b)}return r}catch{add(c,'Something went wrong. Please try again.','bad')}}
+async function reset(){await post('/reset',{});$('la').replaceChildren();$('lb').replaceChildren()}
+document.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),t=i.value.trim();if(t){i.value='';say(f.dataset.c,t)}});
+$('reset').onclick=reset;
+$('race').onclick=async e=>{e.target.disabled=true;try{await reset();const d=new Date(Date.now()+2*864e5+5.5*36e5).toISOString().slice(0,10)+' 10:00';
+await say('a','Asha');await say('b','Bilal');await say('a','9876543210');await say('b','9876543211');await Promise.all([say('a',d),say('b',d)])}finally{e.target.disabled=false}};
+if(location.hash==='#auto')$('race').click();
+</script></html>
