@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS messages (
 -- Waiting list for the CRM. One row per contact, so retries do not create duplicates.
 CREATE TABLE IF NOT EXISTS crm_queue (
   contact_id int PRIMARY KEY REFERENCES contacts(id), version int NOT NULL DEFAULT 1, sent_version int NOT NULL DEFAULT 0);
+
+-- People who asked for a person. Nothing reads this yet: a real setup must alert staff.
+CREATE TABLE IF NOT EXISTS handovers (
+  id serial PRIMARY KEY, chat_id text NOT NULL, message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
