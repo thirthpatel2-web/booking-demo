@@ -89,3 +89,34 @@ test('PROOF: without the database rule, the same test double-books', async () =>
   await say(db, 'a', T); await say(db, 'b', T);
   assert.equal(await live(db), 2);
 });
+test('reusing a phone number does not rename the saved customer', async () => {
+  const db = await openDb();
+  await ready(db, 'a', 'Asha', '9876543210'); await say(db, 'a', T);
+  await ready(db, 'b', 'Mallory', '9876543210'); await say(db, 'b', '2030-01-15 14:00');
+  assert.deepEqual((await db.query('SELECT name FROM contacts')).rows, [{ name: 'Asha' }]);
+});
+test('asking for a person is saved at any step and the chat can continue', async () => {
+  const db = await openDb();
+  assert.ok((await say(db, 'a', 'I want to talk to a person')).handover);
+  await ready(db, 'a', 'Asha', '9876543210');
+  assert.ok((await say(db, 'a', 'This is an emergency')).handover);
+  assert.equal((await db.query('SELECT count(*)::int c FROM handovers')).rows[0].c, 2);
+  assert.ok((await say(db, 'a', T)).booked);
+});
+test('a question is not saved as a name', async () => {
+  const db = await openDb();
+  assert.match((await say(db, 'a', 'How much does a visit cost?')).text, /only book visits/);
+  assert.match((await say(db, 'a', 'Asha')).text, /Thanks, Asha/);
+});
+test('bookings stop at 90 days ahead', async () => {
+  const db = await openDb();
+  await ready(db, 'a', 'Asha', '9876543210');
+  assert.match((await say(db, 'a', '9999-01-15 10:00')).text, /90 days/);
+  assert.match((await say(db, 'a', '2030-04-02 10:00')).text, /90 days/);
+  assert.equal(await live(db), 0);
+  assert.ok((await say(db, 'a', '2030-03-31 16:00')).booked);
+});
+test('hidden control characters do not break the chat', async () => {
+  const db = await openDb();
+  assert.match((await say(db, 'a', 'As\u0000ha')).text, /Thanks/);
+});
