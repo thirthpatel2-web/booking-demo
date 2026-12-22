@@ -69,6 +69,8 @@ async function step(tx, chat, s, text, now) {
   if (t <= now) return { text: 'That time has passed. Please send a later one.' };
   if (t - now > MAX_DAYS * 24 * HOUR) return { text: `You can book up to ${MAX_DAYS} days ahead. Please send an earlier date.` };
 
+  // People asking for the same time take turns. Without this, Postgres can stop them with a deadlock.
+  await tx.query('SELECT pg_advisory_xact_lock($1::bigint)', [Math.floor(t.getTime() / 1000)]);
   await tx.query('SAVEPOINT try_booking');
   try {
     // Phone numbers are not verified here, so a repeat number must not rename the saved customer.
