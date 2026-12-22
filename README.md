@@ -55,7 +55,7 @@ I tested my own demo the way I would test a client's bot, with 24 tests run 3 ti
 - **Nobody is alerted** when a customer asks for a person. The request is only saved.
 - **Telegram, WhatsApp and a real CRM are not connected.** This is Node.js code, not an n8n workflow.
 - It is a scripted bot with no AI model. It has one calendar, one-hour visits from 9:00 to 17:00 India time, and bookings up to 90 days ahead.
-- The demo itself runs on a single database connection. An [automatic test](test/postgres.test.js) also runs the booking code on a real Postgres server with 20 connections at once. There, your code must retry when Postgres reports a deadlock (`40P01`), as the test does.
+- The demo itself runs on a single database connection. An [automatic test](test/postgres.test.js) also runs the booking code on a real Postgres server: 224 slots, with 20 people asking for each one at the same moment. It caught a deadlock that the single connection had hidden, so people asking for the same slot now take turns.
 
 ## Contact
 

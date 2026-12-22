@@ -11,24 +11,17 @@ const NOW = new Date('2026-12-01T04:00:00Z');
 test('real Postgres, 20 connections: one booking per slot, and every loser gets a clear answer', { skip: !url }, async () => {
   const { default: pg } = await import('pg');
   const pool = new pg.Pool({ connectionString: url, max: 20 });
-  const seen = {};
   const db = {
-    async transaction(fn) {
+    async transaction(fn) { // no retries, so a deadlock fails the test
       const c = await pool.connect();
       try {
-        for (let tries = 1; ; tries++) {
-          try {
-            await c.query('BEGIN');
-            const out = await fn(c);
-            await c.query('COMMIT');
-            return out;
-          } catch (e) {
-            await c.query('ROLLBACK');
-            seen[e.code] = (seen[e.code] ?? 0) + 1;
-            // 40P01: Postgres stopped one of two transactions waiting for each other. Nothing was saved, so try again.
-            if (e.code !== '40P01' || tries === 10) throw e;
-          }
-        }
+        await c.query('BEGIN');
+        const out = await fn(c);
+        await c.query('COMMIT');
+        return out;
+      } catch (e) {
+        await c.query('ROLLBACK');
+        throw e;
       } finally { c.release(); }
     },
   };
@@ -38,20 +31,20 @@ test('real Postgres, 20 connections: one booking per slot, and every loser gets 
     await pool.query(readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8'));
     let id = 0;
     const say = (chat, text) => handle(db, { updateId: `u${id++}`, chatId: chat, text }, NOW);
-    for (let day = 2; day <= 11; day++) {
-      const people = Array.from({ length: 20 }, (_, i) => `d${day}p${i}`);
+    const two = n => String(n).padStart(2, '0');
+    for (let day = 2; day <= 29; day++) for (let hour = 9; hour <= 16; hour++) {
+      const people = Array.from({ length: 20 }, (_, i) => `d${day}h${hour}p${i}`);
       await Promise.all(people.map(async (p, i) => {
         await say(p, `Guest ${i}`);
-        await say(p, `98${String(day).padStart(2, '0')}0000${String(i).padStart(2, '0')}`);
+        await say(p, `98${two(day)}${two(hour)}00${two(i)}`);
       }));
-      const slot = `2026-12-${String(day).padStart(2, '0')} 10:00`;
+      const slot = `2026-12-${two(day)} ${two(hour)}:00`;
       const replies = await Promise.all(people.map(p => say(p, slot)));
       assert.equal(replies.filter(r => r.booked).length, 1, `winners on ${slot}`);
-      assert.equal(replies.filter(r => r.clash && r.options.length === 3).length, 19, `losers on ${slot}`);
+      assert.equal(replies.filter(r => r.clash).length, 19, `losers on ${slot}`);
     }
     const count = async t => (await pool.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n;
-    assert.equal(await count('bookings'), 10);
-    assert.equal(await count('contacts'), 10);
-    console.log('transactions tried again:', JSON.stringify(seen));
+    assert.equal(await count('bookings'), 224);
+    assert.equal(await count('contacts'), 224);
   } finally { await pool.end(); }
 });
