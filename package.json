@@ -1,1 +1,1 @@
-{"name":"booking-demo","private":true,"type":"module","scripts":{"test":"node --test","start":"node src/server.js"},"dependencies":{"@electric-sql/pglite":"0.6.1"}}
+{"name":"booking-demo","private":true,"type":"module","scripts":{"test":"node --test","start":"node src/server.js"},"dependencies":{"@electric-sql/pglite":"0.6.1"},"devDependencies":{"pg":"^8.23.1"}}
